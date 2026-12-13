@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Run & Jump – Platformer Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;width:100%;scroll-behavior:smooth}
+body{
+  font-family:'Inter',system-ui,sans-serif;
+  background:#f0ebe0;
+  color:#1a1a1a;
+  overflow-x:hidden;
+  min-height:100vh;
+}
+
+/* ── Starfield ── */
+#sky{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ── Wrapper ── */
+.wrapper{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:0 16px 60px}
+
+/* ── NAV ── */
+nav{
+  width:100%;max-width:900px;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:18px 0;
+  border-bottom:1px solid rgba(0,0,0,.1);
+  margin-bottom:0;
+}
+.nav-logo{font-family:'Press Start 2P',monospace;font-size:.75rem;color:#1a1a1a;letter-spacing:.05em}
+.nav-links{display:flex;gap:24px}
+.nav-links a{color:#666;font-size:.85rem;text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:#1a1a1a}
+
+/* ── Hero ── */
+.hero{text-align:center;margin-top:52px;width:100%;max-width:900px}
+.hero-badge{
+  display:inline-block;
+  background:rgba(0,0,0,.07);border:1px solid rgba(0,0,0,.15);
+  color:#444;border-radius:999px;
+  padding:5px 16px;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;
+  margin-bottom:20px;
+}
+.hero h1{
+  font-family:'Press Start 2P',monospace;
+  font-size:clamp(1.4rem,5vw,2.8rem);
+  line-height:1.4;
+  color:#1a1a1a;
+}
+.hero .tagline{font-size:1rem;color:#666;margin-top:14px;letter-spacing:.03em}
+
+/* ── Preview ── */
+.preview-wrap{
+  width:100%;max-width:800px;margin-top:36px;
+  border-radius:14px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(0,0,0,.12),0 8px 40px rgba(0,0,0,.12);
+  position:relative;
+}
+#prev{width:100%;aspect-ratio:16/9;display:block}
+.preview-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(to bottom,transparent 60%,rgba(240,235,224,.95));
+  display:flex;align-items:flex-end;justify-content:center;
+  padding-bottom:24px;pointer-events:none;
+}
+.preview-overlay span{font-family:'Press Start 2P',monospace;font-size:.65rem;color:rgba(0,0,0,.35);letter-spacing:.1em}
+
+/* ── Play button ── */
+.play-btn{
+  margin-top:36px;
+  display:inline-flex;align-items:center;gap:14px;
+  padding:16px 56px;
+  font-family:'Press Start 2P',monospace;font-size:.9rem;
+  color:#f0ebe0;
+  background:#1a1a1a;
+  border:none;border-radius:999px;cursor:pointer;
+  box-shadow:0 6px 30px rgba(0,0,0,.25);
+  transition:transform .15s,box-shadow .15s;
+  text-decoration:none;
+  animation:glow 2.5s ease-in-out infinite;
+}
+@keyframes glow{0%,100%{box-shadow:0 6px 30px rgba(0,0,0,.25)}50%{box-shadow:0 8px 40px rgba(0,0,0,.4)}}
+.play-btn:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.play-btn:active{transform:scale(.97)}
+.play-btn .arrow{font-size:1.1rem;animation:bounce 1s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+
+/* ── Features grid ── */
+.section{width:100%;max-width:900px;margin-top:64px}
+.section-title{
+  font-family:'Press Start 2P',monospace;font-size:.7rem;
+  color:#1a1a1a;letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:24px;
+  display:flex;align-items:center;gap:12px;
+}
+.section-title::after{content:'';flex:1;height:1px;background:rgba(0,0,0,.15)}
+.features{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.feat{
+  background:rgba(0,0,0,.04);
+  border:1px solid rgba(0,0,0,.08);
+  border-radius:12px;padding:18px 16px;
+  transition:border-color .2s,background .2s;
+}
+.feat:hover{background:rgba(0,0,0,.07);border-color:rgba(0,0,0,.2)}
+.feat .icon{font-size:1.6rem;margin-bottom:10px}
+.feat h3{font-size:.82rem;font-weight:600;color:#222;margin-bottom:4px}
+.feat p{font-size:.74rem;color:#777;line-height:1.5}
+
+/* ── Controls ── */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:0}
+.ctrl{
+  background:rgba(0,0,0,.04);border:1px solid rgba(0,0,0,.08);
+  border-radius:10px;padding:12px 16px;
+  display:flex;align-items:center;gap:12px;
+}
+.ctrl .keys{display:flex;gap:5px;flex-shrink:0}
+.kbd{
+  background:#e8e2d8;border:1px solid rgba(0,0,0,.2);border-bottom:3px solid rgba(0,0,0,.2);
+  border-radius:5px;padding:3px 9px;font-size:.72rem;
+  font-family:'Press Start 2P',monospace;color:#333;white-space:nowrap;
+}
+.ctrl .desc{font-size:.78rem;color:#666}
+
+/* ── Leaderboard ── */
+.lb-wrap{
+  width:100%;max-width:900px;margin-top:64px;
+  background:rgba(0,0,0,.04);
+  border:1px solid rgba(0,0,0,.1);
+  border-radius:16px;overflow:hidden;
+}
+.lb-header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:20px 24px;
+  border-bottom:1px solid rgba(0,0,0,.08);
+}
+.lb-header h2{font-family:'Press Start 2P',monospace;font-size:.75rem;color:#1a1a1a}
+.lb-clear{
+  background:rgba(200,30,30,.08);border:1px solid rgba(200,30,30,.2);
+  color:#c0392b;border-radius:6px;padding:5px 12px;font-size:.72rem;
+  cursor:pointer;font-family:inherit;transition:background .2s;
+}
+.lb-clear:hover{background:rgba(200,30,30,.15)}
+.lb-table{width:100%;border-collapse:collapse}
+.lb-table th{
+  background:rgba(0,0,0,.04);
+  padding:10px 20px;text-align:left;
+  font-size:.7rem;color:#888;letter-spacing:.08em;text-transform:uppercase;
+  font-weight:600;
+}
+.lb-table th:last-child,.lb-table td:last-child{text-align:right}
+.lb-table td{padding:13px 20px;font-size:.85rem;border-top:1px solid rgba(0,0,0,.06)}
+.lb-table tr:hover td{background:rgba(0,0,0,.03)}
+.rank{font-family:'Press Start 2P',monospace;font-size:.65rem;color:#aaa}
+.rank-1{color:#b8860b}
+.rank-2{color:#888}
+.rank-3{color:#a0522d}
+.lb-name{font-weight:600;color:#222}
+.lb-score{font-family:'Press Start 2P',monospace;font-size:.8rem;color:#1a1a1a}
+.lb-date{font-size:.72rem;color:#999}
+.lb-empty{text-align:center;padding:40px;color:#aaa;font-size:.85rem}
+
+/* ── Footer ── */
+footer{
+  margin-top:64px;padding:24px 0;width:100%;max-width:900px;
+  border-top:1px solid rgba(255,255,255,.06);
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+}
+footer span{font-size:.75rem;color:#445}
+
+@media(max-width:600px){
+  .controls{grid-template-columns:1fr}
+  footer{justify-content:center}
+  .nav-links{gap:14px}
+}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="wrapper">
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">RUN &amp; JUMP</div>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#controls">Controls</a>
+      <a href="#leaderboard">Leaderboard</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-badge">🎮 Browser Platformer</div>
+    <h1>RUN &amp; JUMP</h1>
+    <p class="tagline">A fast-paced side-scrolling ninja adventure — stomp enemies, collect coins, defeat the boss.</p>
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-wrap">
+    <canvas id="prev" width="800" height="450"></canvas>
+    <div class="preview-overlay"><span>LIVE PREVIEW</span></div>
+  </div>
+
+  <!-- PLAY BUTTON -->
+  <a class="play-btn" href="দৌড় ও লাফ – প্ল্যাটফর্মার গেম.html">
+    <span class="arrow">▶</span> PLAY NOW
+  </a>
+
+  <!-- FEATURES -->
+  <div class="section" id="features">
+    <div class="section-title">Game Features</div>
+    <div class="features">
+      <div class="feat"><div class="icon">🪙</div><h3>Coin Collection</h3><p>Grab coins spread across 2700px of level for bonus points.</p></div>
+      <div class="feat"><div class="icon">👾</div><h3>Enemy Stomping</h3><p>Jump on patrolling ninjas to defeat them and earn score.</p></div>
+      <div class="feat"><div class="icon">🏆</div><h3>Boss Fight</h3><p>Hit the giant boss 3 times by landing on his head to win.</p></div>
+      <div class="feat"><div class="icon">↕️</div><h3>Double Jump</h3><p>Press jump again mid-air to reach high platforms.</p></div>
+      <div class="feat"><div class="icon">🧱</div><h3>Wall Jump</h3><p>Kick off walls to chain vertical climbs.</p></div>
+      <div class="feat"><div class="icon">🔫</div><h3>Shooting</h3><p>Fire shuriken-like projectiles with F / X keys.</p></div>
+      <div class="feat"><div class="icon">🚀</div><h3>Rocket Boost</h3><p>Rocket powerup gives a super-charged jump.</p></div>
+      <div class="feat"><div class="icon">🛡️</div><h3>Shield</h3><p>Shield powerup absorbs one hit from any enemy.</p></div>
+      <div class="feat"><div class="icon">🧲</div><h3>Magnet</h3><p>Magnet powerup pulls nearby coins toward you.</p></div>
+      <div class="feat"><div class="icon">📱</div><h3>Touch Controls</h3><p>On-screen buttons for full mobile support.</p></div>
+      <div class="feat"><div class="icon">🏃</div><h3>Moving Platforms</h3><p>Horizontal and vertical platforms keep you on your toes.</p></div>
+      <div class="feat"><div class="icon">🌄</div><h3>Parallax BG</h3><p>Layered scrolling background gives depth to the world.</p></div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="section" id="controls">
+    <div class="section-title">Controls</div>
+    <div class="controls">
+      <div class="ctrl"><div class="keys"><span class="kbd">←</span><span class="kbd">→</span></div><span class="desc">Move left / right</span></div>
+      <div class="ctrl"><div class="keys"><span class="kbd">A</span><span class="kbd">D</span></div><span class="desc">Move left / right (alt)</span></div>
+      <div class="ctrl"><div class="keys"><span class="kbd">SPACE</span></div><span class="desc">Jump / Double jump</span></div>
+      <div class="ctrl"><div class="keys"><span class="kbd">↑</span><span class="kbd">W</span></div><span class="desc">Jump (alt keys)</span></div>
+      <div class="ctrl"><div class="keys"><span class="kbd">F</span><span class="kbd">X</span></div><span class="desc">Shoot projectile</span></div>
+      <div class="ctrl"><div class="keys"><span class="kbd">H</span></div><span class="desc">Return to home (after game over)</span></div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="lb-wrap" id="leaderboard">
+    <div class="lb-header">
+      <h2>🏆 Leaderboard</h2>
+      <button class="lb-clear" onclick="clearBoard()">Clear All</button>
+    </div>
+    <table class="lb-table">
+      <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Date</th></tr></thead>
+      <tbody id="lb-body"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>Run &amp; Jump – Browser Platformer</span>
+    <span>Keyboard &amp; Touch Supported</span>
+  </footer>
+</div>
+
+<script>
+/* ── Starfield ── */
+(function(){
+  const cv=document.getElementById('sky'),ctx=cv.getContext('2d');
+  let W,H,stars=[];
+  function resize(){
+    W=cv.width=innerWidth;H=cv.height=innerHeight;
+    stars=Array.from({length:180},()=>({
+      x:Math.random()*W,y:Math.random()*H,
+      r:Math.random()*1.8+.3,
+      s:Math.random()*.5+.1,
+      a:Math.random()*Math.PI*2
+    }));
+  }
+  addEventListener('resize',resize);resize();
+  let t=0;
+  (function loop(){
+    t++;ctx.clearRect(0,0,W,H);
+    for(const s of stars){
+      const alpha=.3+.5*Math.sin(s.a+t*s.s*.03);
+      ctx.fillStyle=`rgba(190,205,255,${alpha})`;
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ── Animated preview ── */
+(function(){
+  const cv=document.getElementById('prev'),ctx=cv.getContext('2d');
+  const W=800,H=450;
+  let t=0;
+  const plats=[
+    {x:0,  y:380,w:300,h:70,g:1},
+    {x:340,y:330,w:130,h:16},
+    {x:510,y:280,w:120,h:16},
+    {x:660,y:235,w:100,h:16},
+    {x:800,y:380,w:200,h:70,g:1},
+  ];
+  const coins=[{x:375,y:300},{x:420,y:300},{x:545,y:250},{x:685,y:205},{x:720,y:205}];
+  const enemy={x:50,y:348,d:1,a:10,b:260};
+  let px=80,py=348,pvy=0,pon=false,pface=1;
+
+  function update(){
+    t++;
+    enemy.x+=enemy.d*1.1;if(enemy.x<enemy.a||enemy.x>enemy.b)enemy.d*=-1;
+    px+=pface*2.0;
+    if(px>720)pface=-1;if(px<50)pface=1;
+    pvy+=0.45;py+=pvy;
+    pon=false;
+    for(const s of plats){
+      if(px<s.x+s.w&&px+28>s.x&&py+30>s.y&&py+30-pvy<=s.y+5){py=s.y-30;pvy=0;pon=true}
+    }
+    if(py>H+40){py=100;pvy=0;}
+    if(pon&&(px>310&&px<360||px>480&&px<520||px>630&&px<670)){pvy=-12;}
+  }
+
+  function drawPlayer(x,y,face,moving){
+    ctx.save();ctx.translate(x+14,y+15);ctx.scale(face,1);
+    const w=moving?Math.sin(t*.45)*4:0;
+    ctx.fillStyle='#8e1b1b';ctx.fillRect(-8+w,8,6,8);ctx.fillRect(2-w,8,6,8);
+    ctx.fillStyle='#d32f2f';ctx.fillRect(-9,-3,18,12);
+    ctx.fillStyle='#212121';ctx.fillRect(-9,4,18,3);
+    ctx.fillStyle='#c62828';ctx.beginPath();ctx.arc(0,-10,8,0,7);ctx.fill();
+    ctx.fillStyle='#ffd9b3';ctx.fillRect(-1,-13,9,6);
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(4,-10,2.6,3,0,0,7);ctx.fill();
+    ctx.fillStyle='#1a237e';ctx.beginPath();ctx.ellipse(4.8,-10,1.5,2.2,0,0,7);ctx.fill();
+    ctx.fillStyle='#212121';ctx.fillRect(-8,-15,16,3.5);
+    ctx.beginPath();ctx.moveTo(-8,-14);ctx.lineTo(-17,-16+Math.sin(t*.3)*3);ctx.lineTo(-14,-12);ctx.lineTo(-8,-12);ctx.fill();
+    ctx.restore();
+  }
+
+  function draw(){
+    const grd=ctx.createLinearGradient(0,0,0,H);
+    grd.addColorStop(0,'#0d0d20');grd.addColorStop(1,'#1a0d2e');
+    ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+    // moon
+    ctx.fillStyle='#fffde7';ctx.beginPath();ctx.arc(700,70,42,0,7);ctx.fill();
+    ctx.fillStyle='#1a0d2e';ctx.beginPath();ctx.arc(715,62,34,0,7);ctx.fill();
+    // stars
+    [[60,35],[190,20],[330,50],[470,25],[140,65],[530,60],[60,88],[390,12],[600,42],[240,80]].forEach(([x,y])=>{
+      ctx.fillStyle=`rgba(255,255,255,${.4+.4*Math.sin(t*.03+x*.1)})`;
+      ctx.beginPath();ctx.arc(x,y,1.4,0,7);ctx.fill();
+    });
+    // mountains
+    ctx.fillStyle='#180e30';
+    ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,230);ctx.lineTo(90,165);ctx.lineTo(180,230);ctx.lineTo(270,175);ctx.lineTo(360,235);ctx.lineTo(450,155);ctx.lineTo(540,225);ctx.lineTo(630,185);ctx.lineTo(720,235);ctx.lineTo(800,210);ctx.lineTo(800,H);ctx.fill();
+    // platforms
+    for(const s of plats){
+      ctx.fillStyle=s.g?'#4a3020':'#5d3a28';ctx.fillRect(s.x,s.y,s.w,s.h);
+      ctx.fillStyle=s.g?'#2e7d32':'#388e3c';ctx.fillRect(s.x,s.y,s.w,8);
+    }
+    // coins
+    for(const c of coins){
+      const bob=Math.sin(t*.05+c.x*.01)*3;
+      ctx.fillStyle='#ffd54f';ctx.beginPath();ctx.arc(c.x,c.y+bob,11,0,7);ctx.fill();
+      ctx.strokeStyle='#b88a00';ctx.lineWidth=1.5;ctx.stroke();
+    }
+    // enemy
+    ctx.fillStyle='#263238';ctx.fillRect(enemy.x,enemy.y,28,32);
+    ctx.fillStyle='#1e88e5';ctx.fillRect(enemy.x+2,enemy.y+2,24,8);
+    ctx.fillStyle='#ef5350';ctx.fillRect(enemy.x+5,enemy.y+10,7,7);ctx.fillRect(enemy.x+16,enemy.y+10,7,7);
+    // player
+    drawPlayer(px,py,pface,pon);
+    // HUD pill
+    ctx.fillStyle='rgba(0,0,0,.5)';
+    ctx.beginPath();ctx.roundRect(10,10,180,38,8);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 15px system-ui';ctx.textAlign='left';
+    ctx.fillText('❤ 3   🪙 0',22,33);
+    // DEMO badge
+    ctx.fillStyle='rgba(255,213,79,.15)';
+    ctx.beginPath();ctx.roundRect(W-88,10,78,30,6);ctx.fill();
+    ctx.strokeStyle='rgba(255,213,79,.35)';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#ffd54f';ctx.font='bold 11px "Press Start 2P",monospace';ctx.textAlign='center';
+    ctx.fillText('DEMO',W-49,29);
+  }
+
+  (function loop(){update();draw();requestAnimationFrame(loop)})();
+})();
+
+/* ── Leaderboard ── */
+function getBoard(){
+  try{return JSON.parse(localStorage.getItem('rj_leaderboard')||'[]')}catch{return[]}
+}
+function saveBoard(b){localStorage.setItem('rj_leaderboard',JSON.stringify(b))}
+
+function renderBoard(){
+  const board=getBoard();
+  const tbody=document.getElementById('lb-body');
+  if(board.length===0){
+    tbody.innerHTML='<tr><td colspan="4" class="lb-empty">No scores yet. Be the first to play!</td></tr>';
+    return;
+  }
+  const medals=['🥇','🥈','🥉'];
+  tbody.innerHTML=board.slice(0,10).map((e,i)=>`
+    <tr>
+      <td><span class="rank rank-${i+1}">${medals[i]||'#'+(i+1)}</span></td>
+      <td class="lb-name">${escHtml(e.name)}</td>
+      <td class="lb-score">${e.score.toLocaleString()}</td>
+      <td class="lb-date">${e.date}</td>
+    </tr>
+  `).join('');
+}
+
+function escHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function clearBoard(){
+  if(confirm('Clear all leaderboard scores?')){
+    saveBoard([]);renderBoard();
+  }
+}
+
+renderBoard();
+// re-render when tab regains focus (player just came back from game)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderBoard()});
+</script>
+</body>
+</html>
